@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {advance,nextPosition,canAnswer}=require('../src/services/exam-clock');
+const {scoreQuestions,assignRanks}=require('../src/services/scoring');
+const {shuffle,mac,equal}=require('../src/utils/crypto');
+function fixture(n=30){return {a:{current_position:0,cursor_at:new Date(0),deadline_at:new Date(900000)},qs:Array.from({length:n},(_,i)=>({position:i,selected_index:null,expired:false,remaining_ms:30000,visited:false,correct_index:i%4,subject_id:i%2+1,subject_name:'Subject '+(i%2+1)}))};}
+test('30 seconds expires a question and automatically moves to next',()=>{const {a,qs}=fixture();advance(a,qs,30000);assert.equal(qs[0].expired,true);assert.equal(a.current_position,1);assert.equal(qs[1].remaining_ms,30000);});
+test('skipped questions retain cumulative remaining time, not a reset',()=>{const {a,qs}=fixture();advance(a,qs,12000);a.current_position=1;advance(a,qs,25000);a.current_position=0;advance(a,qs,30000);assert.equal(qs[0].remaining_ms,13000);assert.equal(qs[1].remaining_ms,17000);});
+test('time advances across multiple offline questions',()=>{const {a,qs}=fixture();advance(a,qs,75000);assert.equal(a.current_position,2);assert.equal(qs[0].expired,true);assert.equal(qs[1].expired,true);assert.equal(qs[2].remaining_ms,15000);});
+test('whole exam auto submits at server deadline',()=>{const {a,qs}=fixture();const r=advance(a,qs,1000000);assert.equal(r.finish,'timed_out');assert.equal(+r.finishedAt,900000);assert.equal(qs.filter(q=>q.expired).length,30);});
+test('confirmed answers cannot be revisited',()=>{const {a,qs}=fixture(3);qs[0].selected_index=0;qs[1].expired=true;assert.equal(canAnswer(qs[0]),false);assert.equal(nextPosition(qs,2),2);qs[2].selected_index=1;assert.equal(nextPosition(qs,2),null);});
+test('scoring handles correct wrong and skipped and subject quotas',()=>{const {qs}=fixture(4);qs[0].selected_index=0;qs[1].selected_index=0;qs[2].selected_index=2;const r=scoreQuestions(qs,{marks_per_question:1,negative_marks:0.25,pass_percentage:40});assert.equal(r.correct,2);assert.equal(r.wrong,1);assert.equal(r.skipped,1);assert.equal(r.score,1.75);assert.equal(r.percentage,43.75);assert.equal(r.passed,true);assert.equal(r.subjects.reduce((s,x)=>s+x.total,0),4);});
+test('ranking uses competition ranking on identical scores and time',()=>{assert.deepEqual(assignRanks([{score:30,elapsed_seconds:100},{score:30,elapsed_seconds:100},{score:29,elapsed_seconds:90}]).map(x=>x.ranking),[1,1,3]);});
+test('shuffle preserves every original item and HMAC rejects mismatches',()=>{const a=Array.from({length:100},(_,i)=>i);assert.deepEqual(shuffle(a).sort((x,y)=>x-y),a);assert.equal(equal(mac('key','message'),mac('key','message')),true);assert.equal(equal(mac('key','message'),mac('key','bad')),false);});

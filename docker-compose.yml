@@ -1,0 +1,19 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: exammate
+      MYSQL_USER: exammate
+      MYSQL_PASSWORD: exammate_local_change_me
+      MYSQL_ROOT_PASSWORD: local_root_change_me
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - exammate_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL","mysqladmin ping -h localhost --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  exammate_mysql:

@@ -1,0 +1,16 @@
+'use strict';
+const r=require('express').Router();
+const s=require('../controllers/student.controller');
+const p=require('../controllers/payment.controller');
+const e=require('../controllers/exam.controller');
+r.use(require('../middleware/auth').authenticate('student'));
+r.get('/dashboard',s.dashboard);
+r.get('/profile',s.me);r.patch('/profile',s.update);
+r.get('/examinations',s.examinations);r.get('/subscriptions',s.subscriptions);
+r.get('/payments',p.history);r.post('/payments/orders',p.order);r.post('/payments/demo-confirm',p.demo);r.post('/payments/verify',p.verify);r.get('/payments/:id/receipt',p.receipt);
+r.post('/attempts/start',e.start);r.get('/attempts',e.attempts);r.get('/attempts/:id',e.state);r.post('/attempts/:id/actions',e.act);
+r.get('/results',s.resultList);r.get('/results/:id',s.resultDetail);r.get('/results/:id/pdf',s.resultPdf);
+r.get('/leaderboard/overall',s.overall);r.get('/leaderboard/:id',s.leaderboard);
+r.get('/awards',s.awards);r.get('/awards/:id/certificate',s.certificate);
+r.get('/support',s.tickets);r.post('/support',s.newTicket);
+module.exports=r;

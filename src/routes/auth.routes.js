@@ -1,0 +1,13 @@
+'use strict';
+const router=require('express').Router();
+const rateLimit=require('express-rate-limit').rateLimit;
+const c=require('../controllers/auth.controller');
+const auth=require('../middleware/auth').authenticate;
+const limiter=rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:'draft-7',legacyHeaders:false,handler:(_req,res)=>res.status(429).json({success:false,error:{code:'RATE_LIMIT',message:'Too many requests. Try again later.'}})});
+router.post('/otp/send',limiter,c.sendOtp);
+router.post('/register',limiter,c.register);
+router.post('/login',limiter,c.login);
+router.post('/admin/login',limiter,c.adminLogin);
+router.post('/logout',auth('student'),c.logout);
+router.post('/admin/logout',auth('admin'),c.logout);
+module.exports=router;
